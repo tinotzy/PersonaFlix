@@ -1,0 +1,2 @@
+import { LocalCollection } from "@/components/local-lists";
+export default function MyListPage() { return <main className="page content"><div className="page-heading"><div className="eyebrow">YOUR PERSONAFLIX</div><h1>My List</h1></div><LocalCollection mode="watchlist"/><h2 className="section-subhead">Continue Watching</h2><LocalCollection mode="history"/></main>; }
