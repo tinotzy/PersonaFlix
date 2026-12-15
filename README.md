@@ -23,7 +23,7 @@ npm audit
 
 1. Import the existing `tinotzy/PersonaFlix` repository into Vercel and use the Next.js preset.
 2. Set the project Node.js version to **20.x** (20.19 or later).
-3. Add `PLAYER_ALLOWED_HOSTS` only if the scraper returns embed servers you are permitted to embed. Enter exact hostnames, comma-separated, without `https://`, a path, port, or wildcard. Example format: `embed.example.org,player.example.net`.
+3. Leave `PLAYER_ALLOWED_HOSTS` blank until you have inspected actual scraper results. Then add only verified, permitted embed hostnames, comma-separated, without a scheme, path, port, or wildcard.
 4. Deploy. No `vercel.json` override is needed for a standard Next.js deployment.
 
 With the variable unset, player URLs are rejected and no iframe is rendered. A source server is accepted only when its URL uses HTTPS and its exact hostname appears in the allowlist. Do not add domains to bypass login, DRM, or other access controls. The host allowlist does not grant rights to third-party content.
