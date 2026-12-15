@@ -5,4 +5,4 @@ export type CatalogItem = {
 };
 export type Server = { id: string; name: string; quality?: string; embedUrl: string };
 export type Episode = { season: number; episode: number; title: string; path: string };
-export type Detail = CatalogItem & { servers: Server[]; episodes?: Episode[]; currentSeason?: number; currentEpisode?: number };
+export type Detail = CatalogItem & { servers: Server[]; episodes?: Episode[]; currentSeason?: number; currentEpisode?: number; imdbId?: string; tmdbId?: string };

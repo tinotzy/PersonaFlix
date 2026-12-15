@@ -1,27 +1,64 @@
 "use client";
+import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CatalogItem } from "@/lib/types";
+import { isSafeHttpsUrl } from "@/lib/safe-url";
+
 const WATCH = "personaflix-watchlist";
 const HISTORY = "personaflix-progress";
+type HistoryItem = CatalogItem & { href?: string; updatedAt?: number };
+
+function readItems<T>(key: string): T[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value as T[] : [];
+  } catch {
+    return [];
+  }
+}
+
 export function ListButton({ item }: { item: CatalogItem }) {
   const [saved, setSaved] = useState(false);
-  useEffect(() => { setSaved(JSON.parse(localStorage.getItem(WATCH) || "[]").some((x: CatalogItem) => x.id === item.id)); }, [item.id]);
+  useEffect(() => { setSaved(readItems<CatalogItem>(WATCH).some((entry) => entry.id === item.id)); }, [item.id]);
+
   function toggle() {
-    const list: CatalogItem[] = JSON.parse(localStorage.getItem(WATCH) || "[]");
-    const next = saved ? list.filter(x => x.id !== item.id) : [...list.filter(x => x.id !== item.id), item];
-    localStorage.setItem(WATCH, JSON.stringify(next)); setSaved(!saved);
+    const list = readItems<CatalogItem>(WATCH);
+    const next = saved ? list.filter((entry) => entry.id !== item.id) : [...list.filter((entry) => entry.id !== item.id), item];
+    try { localStorage.setItem(WATCH, JSON.stringify(next)); setSaved(!saved); } catch { /* storage can be disabled or full */ }
   }
-  return <button className="button secondary" onClick={toggle}>{saved ? "✓ In My List" : "+ My List"}</button>;
+
+  return <button type="button" className="button secondary" onClick={toggle} aria-pressed={saved}>{saved ? "✓ In My List" : "+ My List"}</button>;
 }
+
 export function ProgressButton({ item, href }: { item: CatalogItem; href: string }) {
   function save() {
-    const list = JSON.parse(localStorage.getItem(HISTORY) || "[]");
-    localStorage.setItem(HISTORY, JSON.stringify([{ ...item, href, updatedAt: Date.now() }, ...list.filter((x: {id:string}) => x.id !== item.id)].slice(0, 30)));
+    const list = readItems<HistoryItem>(HISTORY);
+    const entry: HistoryItem = { ...item, href, updatedAt: Date.now() };
+    try { localStorage.setItem(HISTORY, JSON.stringify([entry, ...list.filter((current) => current.id !== item.id)].slice(0, 30))); } catch { /* continue navigation even if storage is unavailable */ }
   }
-  return <button className="button" onClick={save}>▶ Continue</button>;
+  return <Link className="button" href={href} onClick={save}>▶ Continue</Link>;
 }
+
 export function LocalCollection({ mode }: { mode: "watchlist" | "history" }) {
-  const [items, setItems] = useState<CatalogItem[]>([]);
-  useEffect(() => { const key = mode === "watchlist" ? WATCH : HISTORY; setItems(JSON.parse(localStorage.getItem(key) || "[]")); }, [mode]);
-  return <div className="shelf-track">{items.length ? items.map(item => <div key={item.id} className="collection-item"><a href={`/title/${encodeURIComponent(item.id)}`}><div className="poster"><img src={item.poster || ""} alt=""/><span className="card-rating">{mode === "history" ? "Continue" : "Saved"}</span></div><b>{item.title}</b></a></div>) : <p className="muted">Belum ada judul di sini.</p>}</div>;
+  const [items, setItems] = useState<HistoryItem[]>([]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const key = mode === "watchlist" ? WATCH : HISTORY;
+    setItems(readItems<HistoryItem>(key));
+    setReady(true);
+  }, [mode]);
+
+  if (!ready) return <div className="shelf-track" aria-label="Loading saved titles"><span className="collection-placeholder" /></div>;
+  return <div className="shelf-track">
+    {items.length ? items.map((item) => {
+      const target = mode === "history" && item.href?.startsWith("/title/") ? item.href : `/title/${encodeURIComponent(item.id)}`;
+      return <div key={item.id} className="collection-item">
+        <Link href={target}>
+          <div className="poster">{item.poster && isSafeHttpsUrl(item.poster) ? <Image src={item.poster} alt="" fill sizes="178px" unoptimized loading="lazy"/> : <div className="poster-fallback">{item.title}</div>}<span className="card-rating">{mode === "history" ? "Continue" : "Saved"}</span></div>
+          <b>{item.title}</b>
+        </Link>
+      </div>;
+    }) : <p className="muted">{mode === "history" ? "Belum ada judul yang dilanjutkan." : "Belum ada judul tersimpan."}</p>}
+  </div>;
 }
