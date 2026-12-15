@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 import { NextRequest, NextResponse } from "next/server";
 import { browse } from "@/lib/catalog";
+import { publicHydraFailure } from "@/lib/hydrahd";
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get("category") ?? "movies";
@@ -12,7 +13,8 @@ export async function GET(req: NextRequest) {
   }
   try {
     return NextResponse.json(await browse(category, page), { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
-  } catch {
-    return NextResponse.json({ error: "Catalog temporarily unavailable" }, { status: 502 });
+  } catch (error) {
+    const failure = publicHydraFailure(error);
+    return NextResponse.json({ error: failure.category === "application_error" ? "Catalog processing failed" : "HydraHD upstream unavailable", category: failure.category, ...(failure.upstreamStatus ? { upstreamStatus: failure.upstreamStatus } : {}) }, { status: 502 });
   }
 }

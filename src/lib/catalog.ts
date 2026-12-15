@@ -1,4 +1,4 @@
-import { browseHydra, getDetail, getHome as scrapeHome, searchHydra } from "./hydrahd";
+import { browseHydra, getDetail, getHome as scrapeHome, HydraUpstreamError, searchHydra } from "./hydrahd";
 import type { CatalogItem, Detail } from "./types";
 
 type Raw = Record<string, unknown>;
@@ -98,7 +98,7 @@ export function detail(id: string, season = 1, episode = 1): Promise<Detail | nu
         tmdbId: typeof raw.tmdbId === "string" ? raw.tmdbId : undefined,
       };
     } catch (error) {
-      if (error instanceof Error && /404|not found/i.test(error.message)) return null;
+      if (error instanceof HydraUpstreamError && error.category === "http_404") return null;
       throw error;
     }
   });

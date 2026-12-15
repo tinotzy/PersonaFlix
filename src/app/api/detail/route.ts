@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 import { NextRequest, NextResponse } from "next/server";
 import { detail } from "@/lib/catalog";
 import { isAllowedPlayerUrl } from "@/lib/safe-url";
-import { normalizeTitlePath } from "@/lib/hydrahd";
+import { normalizeTitlePath, publicHydraFailure } from "@/lib/hydrahd";
 
 function positiveInteger(raw: string | null): number | null {
   if (raw === null) return 1;
@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
     const data = await detail(safeId, season, episode);
     if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ ...data, servers: data.servers.filter((server) => isAllowedPlayerUrl(server.embedUrl)) });
-  } catch {
-    return NextResponse.json({ error: "Detail temporarily unavailable" }, { status: 502 });
+  } catch (error) {
+    const failure = publicHydraFailure(error);
+    return NextResponse.json({ error: failure.category === "application_error" ? "Detail processing failed" : "HydraHD upstream unavailable", category: failure.category, ...(failure.upstreamStatus ? { upstreamStatus: failure.upstreamStatus } : {}) }, { status: 502 });
   }
 }
